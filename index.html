@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Share Application (仮)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Task Share Application <span class="badge">仮</span></h1>
+      <p class="subtitle">同じ作業でも、人によって違うやり方を可視化・形式化</p>
+    </div>
+    <div class="topbar-actions">
+      <button class="tab-btn active" data-tab="dashboard">① ホーム画面</button>
+      <button class="tab-btn" data-tab="timeline">② タイムライン・集計</button>
+      <button class="lock-trigger" id="openLockBtn">🔒 画面ロックを試す</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: Home Dashboard -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="dashboard-grid">
+        <!-- Left: Comparison Matrix -->
+        <div class="card">
+          <h2>■ 工程 × 人物・基準 比較マトリクス（自動整理ビュー）</h2>
+          <div class="table-wrap">
+            <table id="matrixTable">
+              <thead>
+                <tr>
+                  <th>作業工程</th>
+                  <th>公式・仕様 (@ル)</th>
+                  <th>Aさん流 (@A)</th>
+                  <th>Bさん流 (@B)</th>
+                  <th>マイ確定ルール (✓)</th>
+                  <th>地雷・差分ポイント</th>
+                </tr>
+              </thead>
+              <tbody id="matrixBody"></tbody>
+            </table>
+          </div>
+          <div class="summary-box">
+            <strong>■ 週末5分の「1行まとめ（振り返り枠）」</strong>
+            <textarea id="weeklySummary" rows="2">Aさんはスピード重視で省略しがちだが、最終チェッカーのBさんは「後工程でエラーにならない形式」を重視している。</textarea>
+          </div>
+        </div>
+
+        <!-- Right: 10-sec Quick Record Card -->
+        <div class="card record-card">
+          <h2>■ 10秒クイック記録カード</h2>
+          <form id="quickForm">
+            <label>
+              ① 工程タグ（選択）
+              <select id="processSelect" required>
+                <option value="0">[前] データ受領</option>
+                <option value="1">[中] 加工・集計</option>
+                <option value="2">[シ] システム取込</option>
+                <option value="3">[請] 請求書発行</option>
+                <option value="4">[本] 本社提出</option>
+              </select>
+            </label>
+
+            <label>
+              ② 基準・人物タグ（選択）
+              <select id="personSelect" required>
+                <option value="official">@ル（公式仕様）</option>
+                <option value="personA">@A（Aさん流）</option>
+                <option value="personB">@B（Bさん流）</option>
+                <option value="myRule">✓（マイ確定ルール）</option>
+                <option value="pitfall">⚠（地雷・差分）</option>
+              </select>
+            </label>
+
+            <label>
+              ③ 事実（やったこと・差分）
+              <input id="factInput" type="text" placeholder="例: ファイル名に日付がないと差し戻しになる" required />
+            </label>
+
+            <label>
+              ④ 思い・気づき（任意）
+              <input id="noteInput" type="text" placeholder="例: 後から検索するなら日付入りが合理的" />
+            </label>
+
+            <button type="submit" class="primary-btn">＋ 10秒で記録する</button>
+            <p id="saveToast" class="toast"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Timeline & Governance -->
+    <section id="tab-timeline" class="tab-panel">
+      <div class="card">
+        <h2>■ リアルタイム未入力アラート公開ボード（全員閲覧可能）</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>担当者名</th>
+                <th>現在の状態</th>
+                <th>本日未入力</th>
+                <th>今週累計アラート</th>
+                <th>人事評価ステータス（週10回基準）</th>
+              </tr>
+            </thead>
+            <tbody id="alertBoardBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 16px;">
+        <h2>■ 自動生成タイムライン（30分刻み業務可視化）</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>担当者</th>
+                <th>10:00〜10:30</th>
+                <th>10:30〜11:00</th>
+                <th>11:00〜11:30</th>
+                <th>11:30〜12:00</th>
+                <th>13:00〜13:30</th>
+                <th>14:00〜14:30</th>
+                <th>14:30〜15:00</th>
+              </tr>
+            </thead>
+            <tbody id="timelineBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Screen Lock Modal Overlay -->
+  <div id="lockModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2>🔒 画面ロック（定時・強制入力）</h2>
+      <p class="modal-desc">14:30枠の作業報告が未入力です。入力が完了するまで他のページに切り替えられません。</p>
+      <form id="lockForm">
+        <label>
+          ① 工程ボタン（1タップ）
+          <div class="chip-group" id="lockProcessGroup">
+            <button type="button" class="chip active" data-val="[前] データ受領">[前]</button>
+            <button type="button" class="chip" data-val="[中] 加工・集計">[中]</button>
+            <button type="button" class="chip" data-val="[シ] システム取込">[シ]</button>
+            <button type="button" class="chip" data-val="[請] 請求書発行">[請]</button>
+            <button type="button" class="chip" data-val="[本] 本社提出">[本]</button>
+          </div>
+        </label>
+
+        <label>
+          ② 独自判断・例外の有無
+          <div class="chip-group" id="lockExceptionGroup">
+            <button type="button" class="chip active" data-val="公式基準">なし（公式基準）</button>
+            <button type="button" class="chip" data-val="独自判断あり">あり（独自判断）</button>
+          </div>
+        </label>
+
+        <label>
+          ③ 一言メモ（任意15字）
+          <input id="lockMemo" type="text" maxlength="30" placeholder="例: 口座振替チェック完了" />
+        </label>
+
+        <button type="submit" class="primary-btn">送信してロック解除</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
